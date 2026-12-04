@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國中生物互動探索：人體神經系統</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Google Fonts (Noto Sans TC) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* 中樞神經 SVG 互動高亮與發光效果 */
+        .cns-part {
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .cns-part:hover {
+            filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.85));
+            opacity: 0.95;
+        }
+        .cns-active {
+            filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.95));
+            stroke-width: 3.5 !important;
+            stroke: #fef08a !important;
+        }
+
+        /* 淡入上滑動畫 */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-up {
+            animation: fadeSlideUp 0.28s ease-out forwards;
+        }
+
+        /* 彈跳慶祝動畫 */
+        @keyframes popBounce {
+            0% { transform: scale(0.92); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popBounce 0.35s ease-out;
+        }
+
+        /* 按鈕立體按壓感 */
+        .btn-press {
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .btn-press:active {
+            transform: scale(0.97);
+        }
+
+        /* 路徑步驟高亮 */
+        .path-step-active {
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+        }
+        .path-step-reflex {
+            background-color: #fef2f2;
+            border-color: #ef4444;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+        }
+
+        /* 3D 質感直尺樣式 */
+        .ruler-3d {
+            background: linear-gradient(90deg, #fef08a 0%, #fde047 45%, #facc15 100%);
+            box-shadow: inset 2px 0 4px rgba(255,255,255,0.7), inset -2px 0 4px rgba(161,98,7,0.35), 4px 8px 16px rgba(15,23,42,0.28);
+            border: 1.5px solid #ca8a04;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- 頂部導覽列與積分狀態列 -->
+    <!-- ===================================================================== -->
+    <header class="bg-gradient-to-r from-slate-900 via-cyan-950 to-slate-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- 網站標題 -->
+            <div class="flex items-center gap-3">
+                <div class="bg-cyan-500/20 border border-cyan-400/40 p-2 rounded-xl text-2xl">
+                    ⚡
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl md:text-2xl font-black tracking-wide">
+                        人體神經系統 <span class="text-amber-400">互動探索室</span>
+                    </h1>
+                    <p class="text-xs text-cyan-200 hidden sm:block">國中生物 108 課綱・中樞神經 × 傳導路徑 × 線上接尺 × 神經急診室</p>
+                </div>
+            </div>
+
+            <!-- 探索進度與急診室積分 -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-xs text-slate-300 font-bold">中樞探索</span>
+                    <span id="cnsProgressText" class="text-sm font-black text-cyan-400">1 / 4 部位</span>
+                </div>
+                <div class="bg-amber-500/20 border border-amber-400/50 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+                    <span class="text-base">🏆</span>
+                    <span class="text-xs text-amber-200 font-bold">急診積分</span>
+                    <span id="globalScoreText" class="text-base font-black text-amber-300">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 四大分頁導覽列 -->
+        <div class="max-w-7xl mx-auto px-4 pb-2.5">
+            <nav class="grid grid-cols-2 md:grid-cols-4 gap-2 bg-slate-800/75 p-1.5 rounded-2xl border border-slate-700/80">
+                <button onclick="switchTab('cns')" id="tabBtn-cns" class="tab-btn py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all bg-white text-slate-900 shadow-md">
+                    <span>🧠</span><span class="truncate">1. 中樞神經探索</span>
+                </button>
+                <button onclick="switchTab('pathway')" id="tabBtn-pathway" class="tab-btn py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all text-slate-300 hover:bg-slate-700/60 hover:text-white">
+                    <span>⚡</span><span class="truncate">2. 傳導路徑動畫</span>
+                </button>
+                <button onclick="switchTab('ruler')" id="tabBtn-ruler" class="tab-btn py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all text-slate-300 hover:bg-slate-700/60 hover:text-white">
+                    <span>📏</span><span class="truncate">3. 線上接尺實驗</span>
+                </button>
+                <button onclick="switchTab('quiz')" id="tabBtn-quiz" class="tab-btn py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all text-slate-300 hover:bg-slate-700/60 hover:text-white">
+                    <span>🚑</span><span class="truncate">4. 神經急診室</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-5">
+
+        <!-- ===================================================================== -->
+        <!-- 分頁一：中樞神經探索地圖 -->
+        <!-- ===================================================================== -->
+        <section id="tab-cns" class="animate-fade-up grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- 左側：精緻 SVG 中樞神經剖面圖 (佔 5 欄) -->
+            <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-slate-200 p-4 flex flex-col items-center">
+                <div class="w-full flex items-center justify-between mb-2">
+                    <h2 class="font-black text-base sm:text-lg text-slate-800 flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-cyan-600 rounded-full"></span>
+                        點擊中樞神經各部位探索
+                    </h2>
+                    <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">側面剖面圖</span>
+                </div>
+
+                <div class="relative w-full max-w-[360px] mx-auto bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border-2 border-slate-700 p-3 shadow-inner">
+                    <svg viewBox="0 0 340 420" class="w-full h-auto select-none">
+                        <!-- 頭部與頸背部淡淡輪廓 -->
+                        <path d="M90,260 C65,245 55,215 55,180 C50,175 42,165 48,152 C52,144 58,138 56,125 C52,70 105,22 178,22 C248,22 292,72 292,145 C292,195 270,235 245,265 L245,405 L110,405 L110,320 C110,295 102,272 90,260 Z"
+                              fill="#1e293b" stroke="#475569" stroke-width="2" />
+
+                        <!-- 1. 大腦 (Cerebrum) -->
+                        <g id="svg-cerebrum" class="cns-part" onclick="selectCNS('cerebrum')">
+                            <path d="M88,162 C78,125 96,74 142,56 C188,38 248,54 266,102 C278,134 268,174 242,190 C222,182 204,178 188,184 C172,174 144,172 122,182 C104,186 92,176 88,162 Z"
+                                  fill="#38bdf8" stroke="#0284c7" stroke-width="2.5" />
+                            <!-- 大腦皮質皺褶線條 -->
+                            <path d="M115,125 C128,105 155,100 172,115 M150,82 C175,72 212,78 232,102 M125,152 C148,142 178,144 198,158 M198,124 C218,118 242,126 250,148"
+                                  fill="none" stroke="#e0f2fe" stroke-width="2.5" stroke-linecap="round" opacity="0.7" pointer-events="none" />
+                            <!-- 標籤 -->
+                            <rect x="132" y="96" width="66" height="24" rx="8" fill="#0f172a" fill-opacity="0.78" />
+                            <text x="165" y="113" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900">1. 大腦</text>
+                        </g>
+
+                        <!-- 2. 小腦 (Cerebellum) -->
+                        <g id="svg-cerebellum" class="cns-part" onclick="selectCNS('cerebellum')">
+                            <path d="M196,192 C216,184 248,190 256,214 C262,234 246,256 222,256 C202,256 190,240 190,220 C190,206 192,198 196,192 Z"
+                                  fill="#a855f7" stroke="#7e22ce" stroke-width="2.5" />
+                            <!-- 小腦水平紋路 -->
+                            <path d="M202,210 L246,210 M198,224 L250,224 M204,238 L242,238"
+                                  stroke="#f3e8ff" stroke-width="2" stroke-linecap="round" opacity="0.7" pointer-events="none" />
+                            <!-- 標籤與指引線 -->
+                            <line x1="252" y1="226" x2="274" y2="226" stroke="#c084fc" stroke-width="2" />
+                            <rect x="272" y="213" width="60" height="24" rx="8" fill="#581c87" stroke="#c084fc" stroke-width="1.5" />
+                            <text x="302" y="230" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">2. 小腦</text>
+                        </g>
+
+                        <!-- 3. 腦幹 (Brainstem) -->
+                        <g id="svg-brainstem" class="cns-part" onclick="selectCNS('brainstem')">
+                            <path d="M162,178 C176,174 190,178 194,194 C194,212 190,236 192,268 L164,268 C162,240 154,224 156,204 C157,192 158,184 162,178 Z"
+                                  fill="#f43f5e" stroke="#be123c" stroke-width="2.5" />
+                            <!-- 標籤與指引線 -->
+                            <line x1="156" y1="224" x2="88" y2="224" stroke="#fda4af" stroke-width="2" />
+                            <rect x="22" y="211" width="66" height="24" rx="8" fill="#881337" stroke="#fda4af" stroke-width="1.5" />
+                            <text x="55" y="228" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">3. 腦幹</text>
+                        </g>
+
+                        <!-- 4. 脊髓 (Spinal Cord) -->
+                        <g id="svg-spinalcord" class="cns-part" onclick="selectCNS('spinalcord')">
+                            <path d="M164,268 L192,268 L194,398 C194,404 162,404 162,398 Z"
+                                  fill="#10b981" stroke="#047857" stroke-width="2.5" />
+                            <!-- 脊髓節段線條 -->
+                            <path d="M166,292 L190,292 M166,318 L190,318 M166,344 L190,344 M166,370 L190,370"
+                                  stroke="#d1fae5" stroke-width="2" opacity="0.6" pointer-events="none" />
+                            <!-- 標籤與指引線 -->
+                            <line x1="194" y1="335" x2="254" y2="335" stroke="#6ee7b7" stroke-width="2" />
+                            <rect x="254" y="322" width="66" height="24" rx="8" fill="#064e3b" stroke="#6ee7b7" stroke-width="1.5" />
+                            <text x="287" y="339" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">4. 脊髓</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- 快速點選按鈕列 -->
+                <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+                    <button onclick="selectCNS('cerebrum')" data-cns="cerebrum" class="cns-quick-btn py-2 px-2 rounded-xl text-xs font-black border-2 transition">1. 大腦</button>
+                    <button onclick="selectCNS('cerebellum')" data-cns="cerebellum" class="cns-quick-btn py-2 px-2 rounded-xl text-xs font-black border-2 transition">2. 小腦</button>
+                    <button onclick="selectCNS('brainstem')" data-cns="brainstem" class="cns-quick-btn py-2 px-2 rounded-xl text-xs font-black border-2 transition">3. 腦幹</button>
+                    <button onclick="selectCNS('spinalcord')" data-cns="spinalcord" class="cns-quick-btn py-2 px-2 rounded-xl text-xs font-black border-2 transition">4. 脊髓</button>
+                </div>
+            </div>
+
+            <!-- 右側：功能解說與受損模擬卡片 (佔 7 欄) -->
+            <div class="lg:col-span-7 flex flex-col gap-4">
+                <!-- 部位基本資訊卡 -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <div id="cnsIcon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl bg-sky-100 text-sky-700 font-black">🧠</div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h2 id="cnsName" class="text-2xl font-black text-slate-900">大腦</h2>
+                                    <span id="cnsTag" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">最高指揮中心</span>
+                                </div>
+                                <p id="cnsSub" class="text-sm text-slate-500 font-medium mt-0.5">主管意識行為、感覺、運動、思考、記憶與語言</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 主要功能 -->
+                    <div class="mt-4">
+                        <div class="text-xs font-black text-slate-400 uppercase mb-1.5">主要生理功能</div>
+                        <ul id="cnsFunctions" class="space-y-1.5 text-sm font-medium text-slate-700 list-disc list-inside"></ul>
+                    </div>
+
+                    <!-- 國中會考必考重點 -->
+                    <div class="mt-4 bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5">
+                        <div class="text-xs font-black text-amber-800 mb-1 flex items-center gap-1">
+                            <span>⭐</span> 國中會考必考重點
+                        </div>
+                        <p id="cnsExamKey" class="text-sm font-bold text-amber-950 leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- 受損模擬卡片 -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="font-black text-base sm:text-lg text-slate-800 flex items-center gap-2">
+                            <span>🩺</span> 臨床受損模擬器
+                        </h3>
+                        <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                            <button onclick="setDamageMode(false)" id="dmgBtn-normal" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-black bg-emerald-600 text-white shadow-sm transition">✅ 正常狀態</button>
+                            <button onclick="setDamageMode(true)" id="dmgBtn-damaged" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">⚠️ 受損狀況</button>
+                        </div>
+                    </div>
+
+                    <div id="damageCard" class="rounded-2xl p-4 sm:p-5 border-2 transition-all animate-fade-up">
+                        <div class="flex items-start gap-3.5">
+                            <div id="dmgIcon" class="text-3xl sm:text-4xl bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100">✨</div>
+                            <div class="flex-1">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    <span id="dmgBadge" class="text-xs font-black px-2.5 py-0.5 rounded-full">正常運作</span>
+                                    <h4 id="dmgTitle" class="text-lg font-black text-slate-900"></h4>
+                                </div>
+                                <p id="dmgDesc" class="text-sm font-medium text-slate-700 leading-relaxed"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- 分頁二：神經傳導路徑動畫（意識 vs. 反射） -->
+        <!-- ===================================================================== -->
+        <section id="tab-pathway" class="hidden animate-fade-up flex flex-col gap-4">
+            <!-- 情境選擇與播放控制列 -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <h2 class="font-black text-base sm:text-lg text-slate-800 flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-amber-500 rounded-full"></span>
+                        選擇課堂經典情境，觀察電訊號傳導路徑
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button onclick="togglePathSpeed()" id="speedToggleBtn" class="btn-press px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700">
+                            🐢 速度：正常 (1x)
+                        </button>
+                        <button onclick="replayPathway()" class="btn-press px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm">
+                            🔄 重新播放動畫
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 個情境按鈕 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <button onclick="playScenario(1)" id="scenBtn-1" class="scen-btn btn-press text-left p-3 rounded-2xl border-2 border-slate-200 hover:border-cyan-400 bg-slate-50 transition">
+                        <div class="text-xs font-black text-cyan-700 mb-0.5">情境 1・意識行為</div>
+                        <div class="text-sm font-black text-slate-800">⚾ 看到球飛來，伸手接住</div>
+                    </button>
+                    <button onclick="playScenario(2)" id="scenBtn-2" class="scen-btn btn-press text-left p-3 rounded-2xl border-2 border-slate-200 hover:border-rose-400 bg-slate-50 transition">
+                        <div class="text-xs font-black text-rose-700 mb-0.5">情境 2・反射 + 痛覺雙路徑</div>
+                        <div class="text-sm font-black text-slate-800">🔥 手摸燙水壺，縮回喊痛！</div>
+                    </button>
+                    <button onclick="playScenario(3)" id="scenBtn-3" class="scen-btn btn-press text-left p-3 rounded-2xl border-2 border-slate-200 hover:border-purple-400 bg-slate-50 transition">
+                        <div class="text-xs font-black text-purple-700 mb-0.5">情境 3・腦幹反射</div>
+                        <div class="text-sm font-black text-slate-800">🔦 強光照射，瞳孔縮小</div>
+                    </button>
+                    <button onclick="playScenario(4)" id="scenBtn-4" class="scen-btn btn-press text-left p-3 rounded-2xl border-2 border-slate-200 hover:border-emerald-400 bg-slate-50 transition">
+                        <div class="text-xs font-black text-emerald-700 mb-0.5">情境 4・脊髓反射</div>
+                        <div class="text-sm font-black text-slate-800">📌 腳踩到圖釘，立刻縮腳</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 中央 SVG 傳導路徑動態畫布 -->
+            <div class="bg-slate-900 rounded-3xl shadow-md border-2 border-slate-700 p-3 sm:p-5 relative overflow-hidden">
+                <!-- 圖例 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs font-bold text-slate-300">
+                    <div id="pathwayBannerTitle" class="text-sm sm:text-base font-black text-amber-300">請點擊上方情境按鈕開始模擬</div>
+                    <div class="flex items-center gap-3">
+                        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-sky-400 inline-block shadow"></span>意識 / 痛覺訊號</span>
+                        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block shadow"></span>快速反射訊號</span>
+                    </div>
+                </div>
+
+                <svg id="pathwaySvg" viewBox="0 0 800 360" class="w-full h-auto max-h-[380px] select-none">
+                    <defs>
+                        <filter id="glowBlue" x="-50%" y="-50%" width="200%" height="200%">
+                            <feGaussianBlur stdDeviation="4" result="blur" />
+                            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                        </filter>
+                        <filter id="glowRed" x="-50%" y="-50%" width="200%" height="200%">
+                            <feGaussianBlur stdDeviation="4.5" result="blur" />
+                            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                        </filter>
+                    </defs>
+
+                    <!-- 背景淡色導線（所有可能的神經連結） -->
+                    <g fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                        <!-- 眼 -> 大腦 / 腦幹 -->
+                        <path d="M120,75 C220,75 260,55 340,55" />
+                        <path d="M120,75 C220,75 260,150 340,150" />
+                        <!-- 腦幹 -> 虹膜 -->
+                        <path d="M460,150 C540,150 580,75 680,75" />
+                        <!-- 大腦 <-> 脊髓 -->
+                        <path d="M400,90 L400,240" />
+                        <!-- 手 -> 脊髓 -> 手肌 -->
+                        <path d="M120,185 C220,185 260,260 340,260" />
+                        <path d="M460,260 C540,260 580,185 680,185" />
+                        <!-- 腳 -> 脊髓 -> 腿肌 -->
+                        <path d="M120,305 C220,305 260,285 340,285" />
+                        <path d="M460,285 C540,285 580,305 680,305" />
+                    </g>
+
+                    <!-- 隱藏的動畫軌跡定義 (由 JS 讀取座標) -->
+                    <g fill="none" stroke="none">
+                        <!-- 情境 1：眼 -> 感覺 -> 大腦 -> 脊髓 -> 運動 -> 手肌 -->
+                        <path id="track-1" d="M120,75 C220,75 260,55 340,55 L400,55 L400,260 L460,260 C540,260 580,185 680,185" />
+                        <!-- 情境 2A (反射)：手 -> 感覺 -> 脊髓 -> 運動 -> 手肌 -->
+                        <path id="track-2a" d="M120,185 C220,185 260,260 340,260 L460,260 C540,260 580,185 680,185" />
+                        <!-- 情境 2B (痛覺)：手 -> 感覺 -> 脊髓 -> 大腦 -->
+                        <path id="track-2b" d="M120,185 C220,185 260,260 340,260 L400,260 L400,55" />
+                        <!-- 情境 3 (腦幹反射)：眼 -> 感覺 -> 腦幹 -> 運動 -> 虹膜 -->
+                        <path id="track-3" d="M120,75 C220,75 260,150 340,150 L460,150 C540,150 580,75 680,75" />
+                        <!-- 情境 4 (脊髓反射)：腳 -> 感覺 -> 脊髓 -> 運動 -> 腿肌 -->
+                        <path id="track-4" d="M120,305 C220,305 260,285 340,285 L460,285 C540,285 580,305 680,305" />
+                    </g>
+
+                    <!-- 活躍路徑發光軌跡層 -->
+                    <path id="activeLine1" fill="none" stroke="#38bdf8" stroke-width="5" stroke-dasharray="8,6" opacity="0" />
+                    <path id="activeLine2" fill="none" stroke="#f43f5e" stroke-width="5" stroke-dasharray="8,6" opacity="0" />
+
+                    <!-- 區域文字標示 -->
+                    <text x="225" y="340" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="700">⬅ 感覺神經元 (傳入訊號)</text>
+                    <text x="575" y="340" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="700">運動神經元 (傳出命令) ➔</text>
+
+                    <!-- 左側受器節點 (Receptors) -->
+                    <g transform="translate(20, 48)">
+                        <rect width="105" height="52" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+                        <text x="52" y="24" text-anchor="middle" fill="#e0f2fe" font-size="14" font-weight="900">👁️ 眼睛</text>
+                        <text x="52" y="42" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">視覺受器</text>
+                    </g>
+                    <g transform="translate(20, 158)">
+                        <rect width="105" height="52" rx="14" fill="#1e293b" stroke="#fb923c" stroke-width="2" />
+                        <text x="52" y="24" text-anchor="middle" fill="#ffedd5" font-size="14" font-weight="900">✋ 手部皮膚</text>
+                        <text x="52" y="42" text-anchor="middle" fill="#fdba74" font-size="11" font-weight="700">冷熱/痛覺受器</text>
+                    </g>
+                    <g transform="translate(20, 278)">
+                        <rect width="105" height="52" rx="14" fill="#1e293b" stroke="#34d399" stroke-width="2" />
+                        <text x="52" y="24" text-anchor="middle" fill="#d1fae5" font-size="14" font-weight="900">🦶 腳部皮膚</text>
+                        <text x="52" y="42" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">痛覺受器</text>
+                    </g>
+
+                    <!-- 中央中樞神經節點 (CNS) -->
+                    <g transform="translate(340, 22)">
+                        <rect width="120" height="66" rx="18" fill="#0369a1" stroke="#7dd3fc" stroke-width="2.5" />
+                        <text x="60" y="30" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="900">🧠 大腦</text>
+                        <text x="60" y="50" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="700">意識行為 / 產生感覺</text>
+                    </g>
+                    <g transform="translate(340, 120)">
+                        <rect width="120" height="58" rx="16" fill="#9f1239" stroke="#fda4af" stroke-width="2.5" />
+                        <text x="60" y="27" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="900">🔴 腦幹</text>
+                        <text x="60" y="46" text-anchor="middle" fill="#ffe4e6" font-size="11" font-weight="700">頭部反射中樞</text>
+                    </g>
+                    <g transform="translate(340, 232)">
+                        <rect width="120" height="68" rx="16" fill="#047857" stroke="#6ee7b7" stroke-width="2.5" />
+                        <text x="60" y="30" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="900">🟢 脊髓</text>
+                        <text x="60" y="50" text-anchor="middle" fill="#d1fae5" font-size="11" font-weight="700">四肢反射 / 上下傳導</text>
+                    </g>
+
+                    <!-- 右側動器節點 (Effectors) -->
+                    <g transform="translate(675, 48)">
+                        <rect width="105" height="52" rx="14" fill="#1e293b" stroke="#c084fc" stroke-width="2" />
+                        <text x="52" y="24" text-anchor="middle" fill="#f3e8ff" font-size="14" font-weight="900">👁️ 眼部虹膜</text>
+                        <text x="52" y="42" text-anchor="middle" fill="#d8b4fe" font-size="11" font-weight="700">動器 (瞳孔縮小)</text>
+                    </g>
+                    <g transform="translate(675, 158)">
+                        <rect width="105" height="52" rx="14" fill="#1e293b" stroke="#f43f5e" stroke-width="2" />
+                        <text x="52" y="24" text-anchor="middle" fill="#ffe4e6" font-size="14" font-weight="900">💪 手部肌肉</text>
+                        <text x="52" y="42" text-anchor="middle" fill="#fda4af" font-size="11" font-weight="700">動器 (接球/縮手)</text>
+                    </g>
+                    <g transform="translate(675, 278)">
+                        <rect width="105" height="52" rx="14" fill="#1e293b" stroke="#34d399" stroke-width="2" />
+                        <text x="52" y="24" text-anchor="middle" fill="#d1fae5" font-size="14" font-weight="900">🦵 腿部肌肉</text>
+                        <text x="52" y="42" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">動器 (立刻縮腳)</text>
+                    </g>
+
+                    <!-- 動態發光電訊號粒子 -->
+                    <circle id="pulsePrimary" cx="-50" cy="-50" r="9" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5" filter="url(#glowBlue)" />
+                    <circle id="pulseSecondary" cx="-50" cy="-50" r="9" fill="#f43f5e" stroke="#ffffff" stroke-width="2.5" filter="url(#glowRed)" />
+                </svg>
+            </div>
+
+            <!-- 下方同步步驟解說列 -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <div id="pathwaySummary" class="mb-3 p-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-700">
+                    點擊上方任一情境，觀察電訊號如何通過受器、中樞神經與動器！
+                </div>
+                <div id="pathwayStepsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                    <!-- 由 JS 動態產生步驟卡 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- 分頁三：線上接尺實驗室（反應時間大挑戰） -->
+        <!-- ===================================================================== -->
+        <section id="tab-ruler" class="hidden animate-fade-up grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- 左側：接尺互動實驗台 (佔 7 欄) -->
+            <div class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-black text-base sm:text-lg text-slate-800 flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-amber-500 rounded-full"></span>
+                        線上接尺實驗台（50 公分長尺・真實重力加速度）
+                    </h2>
+                    <!-- 專心 / 干擾模式切換 -->
+                    <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+                        <button onclick="setRulerMode('focus')" id="rulerMode-focus" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-sm transition">🎯 專心模式</button>
+                        <button onclick="setRulerMode('distract')" id="rulerMode-distract" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">🧮 干擾模式</button>
+                    </div>
+                </div>
+
+                <!-- 接尺動畫舞台 -->
+                <div class="relative w-full h-[340px] sm:h-[370px] bg-gradient-to-b from-slate-100 to-slate-200 rounded-2xl border-2 border-slate-300 overflow-hidden flex justify-center">
+                    <!-- 干擾模式心算題浮動卡片 -->
+                    <div id="distractBox" class="hidden absolute top-4 left-4 right-4 sm:right-auto sm:w-64 z-20 bg-rose-600 text-white p-3.5 rounded-2xl shadow-xl border-2 border-rose-300 animate-pop">
+                        <div class="text-xs font-bold text-rose-200 mb-0.5">🧮 干擾題！快心算答案：</div>
+                        <div id="distractMathText" class="text-2xl font-black tracking-wider">18 + 27 = ?</div>
+                    </div>
+
+                    <!-- 即時狀態提示浮動標籤 -->
+                    <div id="rulerStatusToast" class="absolute top-4 right-4 z-20 bg-slate-900/85 text-white px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black shadow-md">
+                        點擊下方「準備接尺」開始
+                    </div>
+
+                    <!-- 50 公分立體直尺 (0 cm 在底部，50 cm 在頂部，每 1 cm = 6px) -->
+                    <div id="rulerElement" class="ruler-3d relative w-16 sm:w-20 rounded-md" style="height: 300px; top: -18px;">
+                        <!-- 刻度由 JS 自動生成 (0~50 cm，每 1 cm = 6px) -->
+                    </div>
+
+                    <!-- 底部接尺基準線與手指圖示 (對齊直尺 0 cm 處，即舞台 y = 282px) -->
+                    <div class="absolute left-0 right-0 pointer-events-none flex items-center justify-center" style="top: 280px;">
+                        <div class="w-full border-t-2 border-dashed border-rose-500/70"></div>
+                        <div id="handIndicator" class="absolute bg-white/95 border-2 border-rose-500 text-rose-700 font-black text-xs px-3 py-1 rounded-full shadow-md flex items-center gap-1" style="left: calc(50% + 48px);">
+                            <span>👈</span> <span>手指位置 (0 cm)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 大型操作按鈕與即時數據顯示 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                    <button id="rulerActionBtn" onpointerdown="handleRulerAction(event)" class="sm:col-span-7 btn-press py-4 px-6 rounded-2xl font-black text-lg text-white bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 shadow-lg flex items-center justify-center gap-2">
+                        <span>✋</span> <span id="rulerBtnText">準備接尺（或按空白鍵）</span>
+                    </button>
+
+                    <div class="sm:col-span-5 grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200 text-center">
+                        <div>
+                            <div class="text-[11px] font-bold text-slate-500">本次掉落距離</div>
+                            <div id="lastDistText" class="text-xl font-black text-indigo-700">-- cm</div>
+                        </div>
+                        <div class="border-l border-slate-200">
+                            <div class="text-[11px] font-bold text-slate-500">本次反應時間</div>
+                            <div id="lastTimeText" class="text-xl font-black text-emerald-700">-- 秒</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右側：5 次實驗數據紀錄表與會考觀念提醒 (佔 5 欄) -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-black text-base text-slate-800 flex items-center gap-2">
+                            <span>📊</span> 5 次實驗數據紀錄表
+                        </h3>
+                        <button onclick="resetRulerExperiment()" class="text-xs font-bold text-slate-500 hover:text-rose-600 underline">清空重新測量</button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs sm:text-sm text-center border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600">
+                                    <th class="py-2 px-2 rounded-l-lg font-black">次數</th>
+                                    <th class="py-2 px-2 font-black">模式</th>
+                                    <th class="py-2 px-2 font-black">距離 (cm)</th>
+                                    <th class="py-2 px-2 rounded-r-lg font-black">反應時間 (秒)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rulerTableBody" class="divide-y divide-slate-100 font-bold text-slate-700">
+                                <!-- 由 JS 動態渲染 5 列 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 平均結果與評等卡片 -->
+                    <div id="rulerSummaryCard" class="mt-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold text-slate-500">平均距離 ／ 平均反應時間（5 次自動評等）</div>
+                            <div id="rulerAvgText" class="text-base sm:text-lg font-black text-slate-800 mt-0.5">尚無完整數據</div>
+                        </div>
+                        <span id="rulerRankBadge" class="shrink-0 px-3 py-1 rounded-full text-xs font-black bg-slate-200 text-slate-600">測量中</span>
+                    </div>
+
+                    <!-- 10~50 公分距離與反應時間對照小表 -->
+                    <div class="mt-3 p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+                        <div class="text-xs font-black text-indigo-800 mb-1.5 flex items-center justify-between">
+                            <span>📐 距離與反應時間換算對照表（50 cm 長尺）</span>
+                            <span class="font-bold text-[11px] text-indigo-600">t = √(2d / 980)</span>
+                        </div>
+                        <div class="grid grid-cols-5 gap-1.5 text-center text-[11px] sm:text-xs">
+                            <div class="bg-white rounded-lg py-1.5 px-1 border border-indigo-100">
+                                <div class="font-black text-indigo-700">10 cm</div>
+                                <div class="text-slate-600 font-bold">≈ 0.14s</div>
+                            </div>
+                            <div class="bg-white rounded-lg py-1.5 px-1 border border-indigo-100">
+                                <div class="font-black text-indigo-700">20 cm</div>
+                                <div class="text-slate-600 font-bold">≈ 0.20s</div>
+                            </div>
+                            <div class="bg-white rounded-lg py-1.5 px-1 border border-indigo-100">
+                                <div class="font-black text-indigo-700">30 cm</div>
+                                <div class="text-slate-600 font-bold">≈ 0.25s</div>
+                            </div>
+                            <div class="bg-white rounded-lg py-1.5 px-1 border border-indigo-100">
+                                <div class="font-black text-indigo-700">40 cm</div>
+                                <div class="text-slate-600 font-bold">≈ 0.29s</div>
+                            </div>
+                            <div class="bg-white rounded-lg py-1.5 px-1 border border-indigo-100">
+                                <div class="font-black text-indigo-700">50 cm</div>
+                                <div class="text-slate-600 font-bold">≈ 0.32s</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 會考必考觀念提醒 -->
+                <div class="bg-amber-50 rounded-3xl border-2 border-amber-300 p-4 sm:p-5">
+                    <div class="font-black text-sm text-amber-900 mb-1.5 flex items-center gap-1.5">
+                        <span>💡</span> 國中會考必考觀念提醒：
+                    </div>
+                    <p class="text-xs sm:text-sm font-bold text-amber-950 leading-relaxed">
+                        接尺實驗是受<span class="text-rose-700 underline">大腦</span>控制的「<strong>意識行為</strong>」，<strong>不是反射</strong>！傳導路徑為：<br>
+                        眼睛（受器）➔ 感覺神經元 ➔ <strong>大腦</strong> ➔ 脊髓 ➔ 運動神經元 ➔ 手部肌肉（動器）。<br>
+                        經由反覆練習可以縮短反應時間，但若分心（干擾模式）則會使反應時間變長喔！
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- 分頁四：神經急診室（隨堂快問快答） -->
+        <!-- ===================================================================== -->
+        <section id="tab-quiz" class="hidden animate-fade-up max-w-4xl w-full mx-auto flex flex-col gap-4">
+            <!-- 頂部計分板與重置按鈕 -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">🚑</span>
+                    <div>
+                        <h2 class="font-black text-lg text-slate-900">神經急診室：隨堂快問快答</h2>
+                        <p class="text-xs text-slate-500 font-bold">共 6 題國中會考精選觀念題（每答對 1 題 +20 分）</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="quizProgressBadge" class="text-xs sm:text-sm font-black bg-cyan-100 text-cyan-800 px-3 py-1.5 rounded-xl">第 1 / 6 題</span>
+                    <button onclick="resetQuiz()" class="btn-press px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-200 hover:bg-slate-300 text-slate-700">🔄 重置分數</button>
+                </div>
+            </div>
+
+            <!-- 題目卡片區 -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-7">
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-5">
+                    <div id="quizProgressBar" class="h-full bg-gradient-to-r from-cyan-500 to-indigo-500 transition-all duration-300" style="width: 16.6%;"></div>
+                </div>
+                <div id="quizCardArea">
+                    <!-- 由 JS 動態渲染 -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 浮動提示 Toast (取代 alert) -->
+    <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm">
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 國中生物互動探索：人體神經系統
+         * 全域狀態與四大模組互動邏輯
+         * ============================================================================
+         */
+        const app = {
+            tab: 'cns',
+            cnsPart: 'cerebrum',
+            isDamaged: false,
+            exploredCNS: new Set(['cerebrum']),
+            // 路徑動畫
+            currentScenario: 1,
+            isSlowMo: false,
+            animFrameId: null,
+            // 接尺實驗
+            rulerMode: 'focus',      // 'focus' | 'distract'
+            rulerState: 'idle',      // 'idle' | 'waiting' | 'falling' | 'caught'
+            rulerWaitTimer: null,
+            rulerStartTime: 0,
+            rulerAnimId: null,
+            rulerRecords: [],
+            // 急診室測驗
+            quizIndex: 0,
+            quizScore: 0,
+            quizAnswered: false
+        };
+
+        // --- 輕量提示 ---
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastText').textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add('hidden'), 2400);
+        }
+
+        // --- 分頁切換 ---
+        function switchTab(tabName) {
+            app.tab = tabName;
+            ['cns', 'pathway', 'ruler', 'quiz'].forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`tabBtn-${t}`);
+                if (t === tabName) {
+                    sec.classList.remove('hidden');
+                    btn.className = 'tab-btn py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition-all bg-white text-slate-900 shadow-md';
+                } else {
+                    sec.classList.add('hidden');
+                    btn.className = 'tab-btn py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all text-slate-300 hover:bg-slate-700/60 hover:text-white';
+                }
+            });
+
+            if (tabName === 'pathway' && !app.animFrameId) {
+                playScenario(app.currentScenario);
+            }
+        }
+
+        // ============================================================================
+        // 模組一：中樞神經探索地圖（大腦、小腦、腦幹、脊髓 + 受損模擬）
+        // ============================================================================
+        const cnsData = {
+            cerebrum: {
+                name: '大腦',
+                tag: '最高指揮中心',
+                icon: '🧠',
+                iconBg: 'bg-sky-100 text-sky-700',
+                tagBg: 'bg-sky-100 text-sky-700',
+                sub: '主管意識行為、感覺、運動、思考、記憶與語言',
+                functions: [
+                    '接收並整合全身的感覺訊號（產生視覺、聽覺、痛覺等感覺）。',
+                    '發出各種「意識行為」的運動命令（如接球、寫字、說話、接尺）。',
+                    '具有思考、學習、記憶、情緒與語言等高等神經功能。'
+                ],
+                examKey: '大腦分左右兩半球，具有「交叉控制」特性（左腦控制右半身，右腦控制左半身）；一切「感覺」與「意識動作」都必須經過大腦！',
+                normal: {
+                    icon: '✨',
+                    badge: '正常運作',
+                    badgeClass: 'bg-emerald-600 text-white',
+                    cardClass: 'bg-emerald-50 border-emerald-300',
+                    title: '意識清楚、感覺與思考正常',
+                    desc: '能正常聽講、記憶課文、感受冷熱疼痛，並有意識地控制全身肌肉完成動作。'
+                },
+                damaged: {
+                    icon: '🛌',
+                    badge: '大腦受損案例',
+                    badgeClass: 'bg-rose-600 text-white',
+                    cardClass: 'bg-rose-50 border-rose-300',
+                    title: '植物人 ／ 對側肢體癱瘓（中風）',
+                    desc: '若大腦嚴重受損但「腦幹」仍正常，患者會失去意識與思考能力但仍有自主呼吸與心跳，稱為【植物人】；若單側大腦中風，則會造成對側身體無力癱瘓。'
+                }
+            },
+            cerebellum: {
+                name: '小腦',
+                tag: '身體平衡大師',
+                icon: '🤸',
+                iconBg: 'bg-purple-100 text-purple-700',
+                tagBg: 'bg-purple-100 text-purple-700',
+                sub: '位於大腦後下方，負責協調肌肉活動與維持身體平衡',
+                functions: [
+                    '協調全身骨骼肌的精細收縮，讓動作流暢不僵硬。',
+                    '維持身體姿勢與平衡（如騎腳踏車、走平衡木、鳥類飛行）。'
+                ],
+                examKey: '飛翔的鳥類與敏捷的體操選手通常小腦特別發達；警方酒測要求「走直線」就是測試酒精是否麻痺了【小腦】！',
+                normal: {
+                    icon: '🚴',
+                    badge: '正常運作',
+                    badgeClass: 'bg-emerald-600 text-white',
+                    cardClass: 'bg-emerald-50 border-emerald-300',
+                    title: '平衡感極佳、動作協調流暢',
+                    desc: '跑步、上下樓梯、騎腳踏車或穿針引線都能保持穩定平衡，動作準確不搖晃。'
+                },
+                damaged: {
+                    icon: '🥴',
+                    badge: '小腦受損 / 酒精麻痺',
+                    badgeClass: 'bg-rose-600 text-white',
+                    cardClass: 'bg-rose-50 border-rose-300',
+                    title: '走路搖晃、失去平衡、無法走直線',
+                    desc: '小腦受損或飲酒過量麻痺小腦時，人會失去平衡感、步態不穩、動作笨拙且無法準確抓握物品。'
+                }
+            },
+            brainstem: {
+                name: '腦幹',
+                tag: '生命中樞',
+                icon: '❤️',
+                iconBg: 'bg-rose-100 text-rose-700',
+                tagBg: 'bg-rose-100 text-rose-700',
+                sub: '連接大腦與脊髓，控制呼吸、心跳、體溫與頭部反射',
+                functions: [
+                    '控制維持生命的基本機能：呼吸、心跳、血壓與體溫調節。',
+                    '控制「頸部以上的反射動作」：如眨眼、瞳孔遇強光縮小、吞嚥、咳嗽、打噴嚏、分泌唾液。'
+                ],
+                examKey: '腦幹是【生命中樞】，醫學上判定死亡的標準「腦死」即是指腦幹功能永久喪失；注意「瞳孔縮小、眨眼、咳嗽」都是腦幹反射，不是脊髓反射！',
+                normal: {
+                    icon: '💓',
+                    badge: '正常運作',
+                    badgeClass: 'bg-emerald-600 text-white',
+                    cardClass: 'bg-emerald-50 border-emerald-300',
+                    title: '呼吸心跳穩定、頭部反射靈敏',
+                    desc: '即使在熟睡時，腦幹仍會自動維持規律的呼吸與心跳，並在異物靠近眼睛時立刻眨眼保護。'
+                },
+                damaged: {
+                    icon: '🚨',
+                    badge: '生命危急',
+                    badgeClass: 'bg-rose-600 text-white',
+                    cardClass: 'bg-rose-50 border-rose-300',
+                    title: '腦死（無法自主呼吸與心跳）',
+                    desc: '腦幹嚴重受損會導致自主呼吸停止、心跳無法維持與瞳孔對光無反應，醫學上判定為【腦死】（與仍有呼吸心跳的植物人不同）。'
+                }
+            },
+            spinalcord: {
+                name: '脊髓',
+                tag: '反射與傳導幹道',
+                icon: '🦴',
+                iconBg: 'bg-emerald-100 text-emerald-700',
+                tagBg: 'bg-emerald-100 text-emerald-700',
+                sub: '位於脊椎骨內，負責上下傳導訊息與控制四肢軀幹反射',
+                functions: [
+                    '作為「訊息傳導幹道」：將四肢軀幹的感覺訊號上傳給大腦，並將大腦命令下傳給四肢肌肉。',
+                    '控制「頸部以下的反射動作」：如手碰熱鍋立刻縮手、腳踩圖釘縮腳、膝跳反射。'
+                ],
+                examKey: '手碰燙水壺時，【脊髓】先直接發出縮手反射命令，同時將訊號上傳給【大腦】產生痛覺，所以會「先縮手才感覺痛」！',
+                normal: {
+                    icon: '⚡',
+                    badge: '正常運作',
+                    badgeClass: 'bg-emerald-600 text-white',
+                    cardClass: 'bg-emerald-50 border-emerald-300',
+                    title: '訊號上下暢通、四肢反射迅速',
+                    desc: '大腦命令能順利傳達至手腳，遇到危險刺激（如高溫、尖銳物）時能瞬間反射縮回避免重傷。'
+                },
+                damaged: {
+                    icon: '♿',
+                    badge: '脊髓截斷受損',
+                    badgeClass: 'bg-rose-600 text-white',
+                    cardClass: 'bg-rose-50 border-rose-300',
+                    title: '受損部位以下失去感覺與運動（癱瘓）',
+                    desc: '若腰部脊髓完全截斷，大腦無法接收到下肢感覺也無法下達命令，造成【下半身癱瘓】（但大腦意識清楚、且未受損的下段脊髓仍可能有局部反射）。'
+                }
+            }
+        };
+
+        function selectCNS(part) {
+            app.cnsPart = part;
+            app.isDamaged = false;
+            app.exploredCNS.add(part);
+
+            // 更新頂部探索進度
+            document.getElementById('cnsProgressText').textContent = `${app.exploredCNS.size} / 4 部位`;
+
+            // 高亮 SVG 部位
+            document.querySelectorAll('.cns-part').forEach(el => el.classList.remove('cns-active'));
+            const activeEl = document.getElementById(`svg-${part}`);
+            if (activeEl) activeEl.classList.add('cns-active');
+
+            // 高亮快速點選按鈕
+            document.querySelectorAll('.cns-quick-btn').forEach(btn => {
+                if (btn.dataset.cns === part) {
+                    btn.className = 'cns-quick-btn py-2 px-2 rounded-xl text-xs font-black border-2 border-cyan-600 bg-cyan-50 text-cyan-800 shadow-sm transition';
+                } else {
+                    btn.className = 'cns-quick-btn py-2 px-2 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition';
+                }
+            });
+
+            // 填入右側資料
+            const data = cnsData[part];
+            const iconEl = document.getElementById('cnsIcon');
+            iconEl.textContent = data.icon;
+            iconEl.className = `w-12 h-12 rounded-2xl flex items-center justify-center text-2xl font-black ${data.iconBg}`;
+
+            document.getElementById('cnsName').textContent = data.name;
+            const tagEl = document.getElementById('cnsTag');
+            tagEl.textContent = data.tag;
+            tagEl.className = `text-xs font-black px-2.5 py-0.5 rounded-full ${data.tagBg}`;
+
+            document.getElementById('cnsSub').textContent = data.sub;
+            document.getElementById('cnsFunctions').innerHTML = data.functions.map(f => `<li>${f}</li>`).join('');
+            document.getElementById('cnsExamKey').textContent = data.examKey;
+
+            setDamageMode(false);
+        }
+
+        function setDamageMode(isDamaged) {
+            app.isDamaged = isDamaged;
+            const btnNormal = document.getElementById('dmgBtn-normal');
+            const btnDamaged = document.getElementById('dmgBtn-damaged');
+
+            if (!isDamaged) {
+                btnNormal.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-black bg-emerald-600 text-white shadow-sm transition';
+                btnDamaged.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+            } else {
+                btnDamaged.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-black bg-rose-600 text-white shadow-sm transition';
+                btnNormal.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+            }
+
+            const info = cnsData[app.cnsPart][isDamaged ? 'damaged' : 'normal'];
+            const card = document.getElementById('damageCard');
+            card.className = `rounded-2xl p-4 sm:p-5 border-2 transition-all animate-fade-up ${info.cardClass}`;
+            document.getElementById('dmgIcon').textContent = info.icon;
+            const badge = document.getElementById('dmgBadge');
+            badge.textContent = info.badge;
+            badge.className = `text-xs font-black px-2.5 py-0.5 rounded-full ${info.badgeClass}`;
+            document.getElementById('dmgTitle').textContent = info.title;
+            document.getElementById('dmgDesc').textContent = info.desc;
+        }
+
+        // ============================================================================
+        // 模組二：神經傳導路徑動畫（意識行為 vs. 反射動作）
+        // ============================================================================
+        const pathwayScenarios = {
+            1: {
+                title: '情境 1：看到球飛來，伸手接住（大腦控制的意識行為）',
+                summary: '⚾ 意識行為路徑較長：眼睛（受器）➔ 感覺神經元 ➔ 【大腦】下達命令 ➔ 脊髓 ➔ 運動神經元 ➔ 手部肌肉（動器）。',
+                isDual: false,
+                primaryTrack: 'track-1',
+                primaryColor: '#38bdf8',
+                isReflex: false,
+                durationMs: 3600,
+                steps: [
+                    { label: '1. 受器', text: '眼睛看到球飛來' },
+                    { label: '2. 傳入', text: '感覺神經元傳遞' },
+                    { label: '3. 中樞', text: '大腦判斷並下令' },
+                    { label: '4. 下傳', text: '經由脊髓往下傳' },
+                    { label: '5. 傳出', text: '運動神經元傳遞' },
+                    { label: '6. 動器', text: '手部肌肉伸手接球' }
+                ]
+            },
+            2: {
+                title: '情境 2：手摸燙水壺，先縮手才感覺痛！（脊髓反射 + 大腦痛覺雙路徑）',
+                summary: '🔥 會考最愛考！紅色【脊髓反射】路徑短，訊號搶先抵達手部肌肉立刻縮手；藍色【痛覺】訊號需繼續上傳至大腦，所以較晚才喊「好燙！」。',
+                isDual: true,
+                reflexTrack: 'track-2a',
+                painTrack: 'track-2b',
+                reflexDurationMs: 2100,
+                painDurationMs: 3200,
+                steps: [
+                    { label: '1. 受器', text: '手部皮膚感受高溫' },
+                    { label: '2. 傳入', text: '感覺神經元送至脊髓' },
+                    { label: '3. 反射中樞', text: '🔴 脊髓直接下令縮手' },
+                    { label: '4. 快速縮手', text: '🔴 運動神經➔手肌縮回' },
+                    { label: '5. 痛覺上傳', text: '🔵 訊號同時上傳大腦' },
+                    { label: '6. 產生痛覺', text: '🔵 大腦察覺「好燙！」' }
+                ]
+            },
+            3: {
+                title: '情境 3：強光照射眼睛，瞳孔自動縮小（腦幹反射）',
+                summary: '🔦 頸部以上的反射不經過大腦與脊髓！眼睛（受器）➔ 感覺神經元 ➔ 【腦幹】➔ 運動神經元 ➔ 眼部虹膜收縮使瞳孔縮小。',
+                isDual: false,
+                primaryTrack: 'track-3',
+                primaryColor: '#f43f5e',
+                isReflex: true,
+                durationMs: 2400,
+                steps: [
+                    { label: '1. 受器', text: '眼睛接受強光刺激' },
+                    { label: '2. 傳入', text: '感覺神經元傳遞' },
+                    { label: '3. 反射中樞', text: '腦幹直接下達命令' },
+                    { label: '4. 傳出', text: '運動神經元傳遞' },
+                    { label: '5. 動器', text: '眼部虹膜收縮' },
+                    { label: '6. 結果', text: '瞳孔自動縮小護眼' }
+                ]
+            },
+            4: {
+                title: '情境 4：腳踩到圖釘，立刻縮腳（脊髓反射）',
+                summary: '📌 頸部以下的反射由脊髓直接控制！腳部皮膚（受器）➔ 感覺神經元 ➔ 【脊髓】➔ 運動神經元 ➔ 腿部肌肉收縮縮腳。',
+                isDual: false,
+                primaryTrack: 'track-4',
+                primaryColor: '#f43f5e',
+                isReflex: true,
+                durationMs: 2400,
+                steps: [
+                    { label: '1. 受器', text: '腳底皮膚受到刺痛' },
+                    { label: '2. 傳入', text: '感覺神經元傳遞' },
+                    { label: '3. 反射中樞', text: '脊髓直接發出命令' },
+                    { label: '4. 傳出', text: '運動神經元傳遞' },
+                    { label: '5. 動器', text: '腿部肌肉快速收縮' },
+                    { label: '6. 結果', text: '瞬間縮腳避免重傷' }
+                ]
+            }
+        };
+
+        function togglePathSpeed() {
+            app.isSlowMo = !app.isSlowMo;
+            document.getElementById('speedToggleBtn').textContent = app.isSlowMo
+                ? '🐢 速度：慢動作 (0.5x)'
+                : '🐢 速度：正常 (1x)';
+            replayPathway();
+        }
+
+        function replayPathway() {
+            playScenario(app.currentScenario);
+        }
+
+        function playScenario(id) {
+            if (app.animFrameId) {
+                cancelAnimationFrame(app.animFrameId);
+                app.animFrameId = null;
+            }
+            app.currentScenario = id;
+            const scen = pathwayScenarios[id];
+
+            // 高亮情境按鈕
+            document.querySelectorAll('.scen-btn').forEach(b => {
+                b.className = 'scen-btn btn-press text-left p-3 rounded-2xl border-2 border-slate-200 hover:border-cyan-400 bg-slate-50 transition';
+            });
+            const activeBtn = document.getElementById(`scenBtn-${id}`);
+            if (activeBtn) {
+                activeBtn.className = 'scen-btn btn-press text-left p-3 rounded-2xl border-2 border-cyan-500 bg-cyan-50 shadow-sm transition';
+            }
+
+            // 更新標題與摘要
+            document.getElementById('pathwayBannerTitle').textContent = scen.title;
+            document.getElementById('pathwaySummary').textContent = scen.summary;
+
+            // 生成步驟卡
+            const grid = document.getElementById('pathwayStepsGrid');
+            grid.innerHTML = scen.steps.map((s, idx) => `
+                <div id="pStep-${idx}" class="rounded-2xl border-2 border-slate-200 bg-slate-50 p-2.5 transition-all">
+                    <div class="text-[11px] font-black text-slate-400 mb-0.5">${s.label}</div>
+                    <div class="text-xs font-bold text-slate-700">${s.text}</div>
+                </div>
+            `).join('');
+
+            const line1 = document.getElementById('activeLine1');
+            const line2 = document.getElementById('activeLine2');
+            const pulse1 = document.getElementById('pulsePrimary');
+            const pulse2 = document.getElementById('pulseSecondary');
+
+            // 重置粒子位置
+            pulse1.setAttribute('cx', -50);
+            pulse1.setAttribute('cy', -50);
+            pulse2.setAttribute('cx', -50);
+            pulse2.setAttribute('cy', -50);
+
+            const speedFactor = app.isSlowMo ? 2.0 : 1.0;
+            const startTime = performance.now();
+
+            if (scen.isDual) {
+                // 情境 2：雙軌同步動畫（紅線反射 + 藍線痛覺）
+                const reflexPath = document.getElementById(scen.reflexTrack);
+                const painPath = document.getElementById(scen.painTrack);
+                const reflexLen = reflexPath.getTotalLength();
+                const painLen = painPath.getTotalLength();
+
+                line1.setAttribute('d', painPath.getAttribute('d'));
+                line1.setAttribute('stroke', '#38bdf8');
+                line1.setAttribute('opacity', '0.85');
+
+                line2.setAttribute('d', reflexPath.getAttribute('d'));
+                line2.setAttribute('stroke', '#f43f5e');
+                line2.setAttribute('opacity', '0.9');
+
+                const reflexDur = scen.reflexDurationMs * speedFactor;
+                const painDur = scen.painDurationMs * speedFactor;
+
+                function stepDual(now) {
+                    const elapsed = now - startTime;
+                    const pReflex = Math.min(1, elapsed / reflexDur);
+                    const pPain = Math.min(1, elapsed / painDur);
+
+                    const ptR = reflexPath.getPointAtLength(pReflex * reflexLen);
+                    pulse2.setAttribute('cx', ptR.x);
+                    pulse2.setAttribute('cy', ptR.y);
+
+                    const ptP = painPath.getPointAtLength(pPain * painLen);
+                    pulse1.setAttribute('cx', ptP.x);
+                    pulse1.setAttribute('cy', ptP.y);
+
+                    // 同步高亮步驟卡
+                    const highlightDual = (idx, isRef) => {
+                        const el = document.getElementById(`pStep-${idx}`);
+                        if (el) el.className = `rounded-2xl border-2 p-2.5 transition-all ${isRef ? 'path-step-reflex' : 'path-step-active'}`;
+                    };
+                    if (pReflex >= 0.05) highlightDual(0, true);
+                    if (pReflex >= 0.28) highlightDual(1, true);
+                    if (pReflex >= 0.52) highlightDual(2, true);
+                    if (pReflex >= 0.92) highlightDual(3, true);
+                    if (pPain >= 0.65) highlightDual(4, false);
+                    if (pPain >= 0.95) highlightDual(5, false);
+
+                    if (pPain < 1 || pReflex < 1) {
+                        app.animFrameId = requestAnimationFrame(stepDual);
+                    } else {
+                        app.animFrameId = null;
+                    }
+                }
+                app.animFrameId = requestAnimationFrame(stepDual);
+            } else {
+                // 單軌動畫（情境 1, 3, 4）
+                const track = document.getElementById(scen.primaryTrack);
+                const totalLen = track.getTotalLength();
+
+                line1.setAttribute('d', track.getAttribute('d'));
+                line1.setAttribute('stroke', scen.primaryColor);
+                line1.setAttribute('opacity', '0.9');
+                line2.setAttribute('opacity', '0');
+
+                const activePulse = scen.isReflex ? pulse2 : pulse1;
+                const dur = scen.durationMs * speedFactor;
+
+                function stepSingle(now) {
+                    const progress = Math.min(1, (now - startTime) / dur);
+                    const pt = track.getPointAtLength(progress * totalLen);
+                    activePulse.setAttribute('cx', pt.x);
+                    activePulse.setAttribute('cy', pt.y);
+
+                    const stepIdx = Math.min(scen.steps.length - 1, Math.floor(progress * scen.steps.length));
+                    for (let i = 0; i <= stepIdx; i++) {
+                        const el = document.getElementById(`pStep-${i}`);
+                        if (el) {
+                            el.className = `rounded-2xl border-2 p-2.5 transition-all ${scen.isReflex ? 'path-step-reflex' : 'path-step-active'}`;
+                        }
+                    }
+
+                    if (progress < 1) {
+                        app.animFrameId = requestAnimationFrame(stepSingle);
+                    } else {
+                        app.animFrameId = null;
+                    }
+                }
+                app.animFrameId = requestAnimationFrame(stepSingle);
+            }
+        }
+
+        // ============================================================================
+        // 模組三：線上接尺實驗室（50 公分長尺・真實重力加速度 d = 0.5 * 980 * t^2）
+        // ============================================================================
+        function buildRulerTicks() {
+            const ruler = document.getElementById('rulerElement');
+            let html = '';
+            // 0 cm 在最底部 (bottom: 0px)，50 cm 在最頂部 (bottom: 300px)，1 cm = 6px
+            for (let cm = 0; cm <= 50; cm++) {
+                const bottomPx = cm * 6;
+                const isMajor = cm % 5 === 0;
+                html += `
+                    <div class="absolute left-0 flex items-center" style="bottom: ${bottomPx}px; transform: translateY(50%);">
+                        <div class="${isMajor ? 'w-6 h-[2px] bg-slate-900' : 'w-3 h-[1.5px] bg-slate-700'}"></div>
+                        ${isMajor ? `<span class="ml-1.5 text-[11px] font-black text-slate-900">${cm}</span>` : ''}
+                    </div>
+                `;
+            }
+            ruler.innerHTML = html;
+        }
+
+        function setRulerMode(mode) {
+            if (app.rulerState === 'waiting' || app.rulerState === 'falling') {
+                showToast('請先完成這次接尺再切換模式喔！');
+                return;
+            }
+            app.rulerMode = mode;
+            const btnF = document.getElementById('rulerMode-focus');
+            const btnD = document.getElementById('rulerMode-distract');
+            if (mode === 'focus') {
+                btnF.className = 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-sm transition';
+                btnD.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            } else {
+                btnD.className = 'px-3 py-1.5 rounded-lg bg-rose-600 text-white shadow-sm transition';
+                btnF.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            }
+        }
+        function handleRulerAction(e) {
+            if (e) e.preventDefault();
+            const btn = document.getElementById('rulerActionBtn');
+            const btnText = document.getElementById('rulerBtnText');
+            const statusToast = document.getElementById('rulerStatusToast');
+            const ruler = document.getElementById('rulerElement');
+            const distractBox = document.getElementById('distractBox');
+
+            if (app.rulerState === 'idle' || app.rulerState === 'caught') {
+                if (app.rulerRecords.length >= 5) {
+                    showToast('已完成 5 次實驗！請點擊右側「清空重新測量」開始新一輪。');
+                    return;
+                }
+                // 進入等待階段
+                app.rulerState = 'waiting';
+                ruler.style.top = '-18px'; // 回到 0 cm 對齊手指
+                btn.className = 'sm:col-span-7 btn-press py-4 px-6 rounded-2xl font-black text-lg text-white bg-amber-500 hover:bg-amber-400 shadow-lg flex items-center justify-center gap-2';
+                btnText.textContent = '👀 專心看尺！落下時立刻點我...';
+                statusToast.textContent = '⏳ 隨機等待中，請勿偷跑...';
+
+                // 干擾模式：顯示心算干擾題
+                if (app.rulerMode === 'distract') {
+                    const a = 12 + Math.floor(Math.random() * 35);
+                    const b = 9 + Math.floor(Math.random() * 28);
+                    const op = Math.random() > 0.4 ? '+' : '-';
+                    document.getElementById('distractMathText').textContent = `${a} ${op} ${b} = ?`;
+                    distractBox.classList.remove('hidden');
+                } else {
+                    distractBox.classList.add('hidden');
+                }
+
+                const waitMs = 1500 + Math.random() * 2500;
+                app.rulerWaitTimer = setTimeout(() => {
+                    startRulerDrop();
+                }, waitMs);
+
+            } else if (app.rulerState === 'waiting') {
+                // 偷跑！
+                clearTimeout(app.rulerWaitTimer);
+                app.rulerState = 'idle';
+                distractBox.classList.add('hidden');
+                btn.className = 'sm:col-span-7 btn-press py-4 px-6 rounded-2xl font-black text-lg text-white bg-gradient-to-r from-indigo-600 to-blue-600 shadow-lg flex items-center justify-center gap-2';
+                btnText.textContent = '準備接尺（或按空白鍵）';
+                statusToast.textContent = '🚫 偷跑囉！直尺還沒落下，請重新開始';
+                showToast('🚫 偷跑囉！請等直尺開始落下再按「接住！」');
+
+            } else if (app.rulerState === 'falling') {
+                // 成功接住！
+                cancelAnimationFrame(app.rulerAnimId);
+                app.rulerState = 'caught';
+                distractBox.classList.add('hidden');
+
+                const tSec = (performance.now() - app.rulerStartTime) / 1000;
+                const distCm = Math.min(50, 0.5 * 980 * tSec * tSec);
+                recordRulerTrial(distCm, tSec, false);
+            }
+        }
+
+        function startRulerDrop() {
+            app.rulerState = 'falling';
+            app.rulerStartTime = performance.now();
+
+            const btn = document.getElementById('rulerActionBtn');
+            const btnText = document.getElementById('rulerBtnText');
+            const statusToast = document.getElementById('rulerStatusToast');
+            const ruler = document.getElementById('rulerElement');
+
+            btn.className = 'sm:col-span-7 btn-press py-4 px-6 rounded-2xl font-black text-lg text-white bg-rose-600 hover:bg-rose-500 shadow-lg flex items-center justify-center gap-2 animate-pop';
+            btnText.textContent = '✋ 接住！（點擊或按空白鍵）';
+            statusToast.textContent = '⬇️ 直尺落下中！快接住！';
+
+            function dropLoop(now) {
+                const tSec = (now - app.rulerStartTime) / 1000;
+                // 真實重力加速度 d = 0.5 * 980 * t^2 (cm)
+                const distCm = 0.5 * 980 * tSec * tSec;
+                // 50 cm 長尺比例：1 cm = 6 px
+                ruler.style.top = `${-18 + distCm * 6}px`;
+
+                if (distCm >= 50.5) {
+                    // 沒接到
+                    app.rulerState = 'caught';
+                    document.getElementById('distractBox').classList.add('hidden');
+                    recordRulerTrial(50, tSec, true);
+                    return;
+                }
+                app.rulerAnimId = requestAnimationFrame(dropLoop);
+            }
+            app.rulerAnimId = requestAnimationFrame(dropLoop);
+        }
+
+        function recordRulerTrial(distCm, tSec, isMiss) {
+            const btn = document.getElementById('rulerActionBtn');
+            const btnText = document.getElementById('rulerBtnText');
+            const statusToast = document.getElementById('rulerStatusToast');
+
+            btn.className = 'sm:col-span-7 btn-press py-4 px-6 rounded-2xl font-black text-lg text-white bg-gradient-to-r from-indigo-600 to-blue-600 shadow-lg flex items-center justify-center gap-2';
+            btnText.textContent = app.rulerRecords.length >= 4 ? '已完成 5 次實驗！' : '準備下一次接尺（空白鍵）';
+
+            if (isMiss) {
+                document.getElementById('lastDistText').textContent = '> 50 cm';
+                document.getElementById('lastTimeText').textContent = '沒接到';
+                statusToast.textContent = '😅 沒接到！直尺掉超過 50 公分了';
+            } else {
+                document.getElementById('lastDistText').textContent = `${distCm.toFixed(1)} cm`;
+                document.getElementById('lastTimeText').textContent = `${tSec.toFixed(3)} 秒`;
+                statusToast.textContent = `✅ 成功接住！掉落 ${distCm.toFixed(1)} cm`;
+            }
+
+            app.rulerRecords.push({
+                mode: app.rulerMode === 'focus' ? '專心' : '干擾',
+                dist: isMiss ? null : distCm,
+                time: isMiss ? null : tSec
+            });
+
+            renderRulerTable();
+        }
+
+        function renderRulerTable() {
+            const tbody = document.getElementById('rulerTableBody');
+            let rows = '';
+            for (let i = 0; i < 5; i++) {
+                const rec = app.rulerRecords[i];
+                if (rec) {
+                    rows += `
+                        <tr class="bg-white">
+                            <td class="py-2.5 px-2">第 ${i + 1} 次</td>
+                            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-md text-[11px] ${rec.mode === '專心' ? 'bg-indigo-100 text-indigo-700' : 'bg-rose-100 text-rose-700'}">${rec.mode}</span></td>
+                            <td class="py-2.5 px-2">${rec.dist !== null ? rec.dist.toFixed(1) : '沒接到'}</td>
+                            <td class="py-2.5 px-2 text-emerald-700">${rec.time !== null ? rec.time.toFixed(3) : '--'}</td>
+                        </tr>
+                    `;
+                } else {
+                    rows += `
+                        <tr class="bg-slate-50/50 text-slate-400">
+                            <td class="py-2.5 px-2">第 ${i + 1} 次</td>
+                            <td class="py-2.5 px-2">--</td>
+                            <td class="py-2.5 px-2">--</td>
+                            <td class="py-2.5 px-2">--</td>
+                        </tr>
+                    `;
+                }
+            }
+            tbody.innerHTML = rows;
+            // 計算平均距離與平均反應時間
+            const valid = app.rulerRecords.filter(r => r.time !== null);
+            const avgEl = document.getElementById('rulerAvgText');
+            const rankEl = document.getElementById('rulerRankBadge');
+
+            if (valid.length > 0) {
+                const avgDist = valid.reduce((sum, r) => sum + r.dist, 0) / valid.length;
+                const avgTime = valid.reduce((sum, r) => sum + r.time, 0) / valid.length;
+                avgEl.textContent = `${avgDist.toFixed(1)} cm ／ ${avgTime.toFixed(3)} 秒`;
+
+                if (app.rulerRecords.length >= 5) {
+                    if (avgTime < 0.19) {
+                        rankEl.textContent = '⚡ 閃電級反應！';
+                        rankEl.className = 'shrink-0 px-3 py-1 rounded-full text-xs font-black bg-amber-400 text-amber-950';
+                    } else if (avgTime < 0.25) {
+                        rankEl.textContent = '🏆 反應超敏捷';
+                        rankEl.className = 'shrink-0 px-3 py-1 rounded-full text-xs font-black bg-emerald-600 text-white';
+                    } else {
+                        rankEl.textContent = '👍 表現穩健';
+                        rankEl.className = 'shrink-0 px-3 py-1 rounded-full text-xs font-black bg-indigo-600 text-white';
+                    }
+                } else {
+                    rankEl.textContent = `已完成 ${app.rulerRecords.length}/5 次`;
+                    rankEl.className = 'shrink-0 px-3 py-1 rounded-full text-xs font-black bg-slate-200 text-slate-700';
+                }
+            } else {
+                avgEl.textContent = '尚無有效數據';
+                rankEl.textContent = '測量中';
+                rankEl.className = 'shrink-0 px-3 py-1 rounded-full text-xs font-black bg-slate-200 text-slate-600';
+            }
+        }
+
+        function resetRulerExperiment() {
+            clearTimeout(app.rulerWaitTimer);
+            cancelAnimationFrame(app.rulerAnimId);
+            app.rulerState = 'idle';
+            app.rulerRecords = [];
+            document.getElementById('rulerElement').style.top = '-18px';
+            document.getElementById('distractBox').classList.add('hidden');
+            document.getElementById('lastDistText').textContent = '-- cm';
+            document.getElementById('lastTimeText').textContent = '-- 秒';
+            document.getElementById('rulerBtnText').textContent = '準備接尺（或按空白鍵）';
+            document.getElementById('rulerStatusToast').textContent = '點擊下方「準備接尺」開始';
+            renderRulerTable();
+            showToast('已清空實驗數據，可以重新測量！');
+        }
+
+        // 支援空白鍵接尺
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && app.tab === 'ruler') {
+                e.preventDefault();
+                handleRulerAction();
+            }
+        });
+
+        // ============================================================================
+        // 模組四：神經急診室（6 題國中會考隨堂測驗）
+        // ============================================================================
+        const quizBank = [
+            {
+                q: '1. 下列哪一個動作屬於「腦幹」所控制的反射動作？',
+                options: [
+                    'A. 聽到下課鐘響立刻起身走出教室',
+                    'B. 手不小心碰到滾燙的鍋子立刻縮回',
+                    'C. 強光突然照射眼睛時，瞳孔自動縮小',
+                    'D. 看到籃球飛過來，立刻伸出雙手接住'
+                ],
+                ans: 2,
+                exp: '解析：強光照射瞳孔縮小、眨眼、吞嚥、咳嗽等「頸部以上的反射」由【腦幹】控制；手碰熱鍋縮回是【脊髓】反射；聽鐘聲與接球皆為【大腦】控制的意識行為。'
+            },
+            {
+                q: '2. 關於「植物人」與「腦死」患者中樞神經受損部位的差異，下列敘述何者正確？',
+                options: [
+                    'A. 植物人是腦幹受損，腦死是大腦受損',
+                    'B. 植物人是大腦受損但腦幹仍正常，故仍有呼吸與心跳',
+                    'C. 腦死是小腦受損，導致失去平衡而無法站立',
+                    'D. 植物人是脊髓受損，因此下半身癱瘓但意識清楚'
+                ],
+                ans: 1,
+                exp: '解析：【大腦】受損失去意識但【腦幹】正常者稱為「植物人」，仍有自主呼吸與心跳；若生命中樞【腦幹】受損導致呼吸心跳停止，則為「腦死」。'
+            },
+            {
+                q: '3. 小明不小心手摸到滾燙的熱水壺，立刻把手縮回，隨後才大喊「好燙！」。關於此現象的敘述，何者正確？',
+                options: [
+                    'A. 縮手與感覺痛皆由大腦同時控制',
+                    'B. 縮手是由脊髓控制的反射，訊號傳到脊髓即刻縮手；痛覺則需上傳到大腦才產生',
+                    'C. 縮手是由腦幹控制的反射，因此速度比大腦快',
+                    'D. 因為手部肌肉沒有感覺神經元，所以比較晚感覺到痛'
+                ],
+                ans: 1,
+                exp: '解析：手摸熱水壺時，【脊髓】先直接發出縮手反射命令（路徑短、極快），同時訊號再經由脊髓往上送至【大腦】才產生痛覺，因此會先縮手才感覺痛！'
+            },
+            {
+                q: '4. 警方攔檢酒駕駕駛時，常要求駕駛「沿著直線行走」，這主要是為了測試酒精是否已經麻痺了哪一個中樞神經部位？',
+                options: [
+                    'A. 大腦',
+                    'B. 小腦',
+                    'C. 腦幹',
+                    'D. 脊髓'
+                ],
+                ans: 1,
+                exp: '解析：【小腦】主要負責維持身體平衡與協調全身肌肉動作；酒精麻痺小腦會使人走路搖晃、無法走直線。'
+            },
+            {
+                q: '5. 在國中生物的「接尺實驗」中，受試者看到直尺落下後迅速伸手接住，請問這個過程的正確神經傳導途徑為何？',
+                options: [
+                    'A. 眼睛 → 感覺神經元 → 脊髓 → 運動神經元 → 手部肌肉',
+                    'B. 眼睛 → 運動神經元 → 大腦 → 感覺神經元 → 手部肌肉',
+                    'C. 眼睛 → 感覺神經元 → 大腦 → 脊髓 → 運動神經元 → 手部肌肉',
+                    'D. 眼睛 → 感覺神經元 → 腦幹 → 運動神經元 → 手部肌肉'
+                ],
+                ans: 2,
+                exp: '解析：接尺是受【大腦】控制的「意識行為」（不是反射！），因此訊號必須從眼睛經感覺神經元傳至【大腦】，再經由【脊髓】與運動神經元傳達至手部肌肉。'
+            },
+            {
+                q: '6. 某位中風患者出現「右半身手腳無力、無法自由舉起」的症狀，醫師研判這最可能是哪一個部位發生血管阻塞或受損？',
+                options: [
+                    'A. 右大腦半球',
+                    'B. 左大腦半球',
+                    'C. 右小腦半球',
+                    'D. 腦幹右側'
+                ],
+                ans: 1,
+                exp: '解析：大腦神經具有交叉控制的特性，「左大腦半球」控制右半身的活動，「右大腦半球」控制左半身的活動，因此右半身無力通常是左大腦受損。'
+            }
+        ];
+
+        function renderQuiz() {
+            const idx = app.quizIndex;
+            const total = quizBank.length;
+            document.getElementById('quizProgressBadge').textContent = `第 ${Math.min(idx + 1, total)} / ${total} 題`;
+            document.getElementById('quizProgressBar').style.width = `${(Math.min(idx + 1, total) / total) * 100}%`;
+
+            const area = document.getElementById('quizCardArea');
+
+            if (idx >= total) {
+                area.innerHTML = `
+                    <div class="text-center py-8 animate-pop">
+                        <div class="text-6xl mb-3">🏆</div>
+                        <h3 class="text-2xl font-black text-slate-900 mb-2">神經急診室挑戰完成！</h3>
+                        <p class="text-lg font-black text-cyan-700 mb-2">總計獲得：${app.quizScore} / ${total * 20} 分</p>
+                        <p class="text-sm text-slate-600 mb-6">你已經掌握國中生物神經系統的核心會考觀念囉！</p>
+                        <button onclick="resetQuiz()" class="btn-press px-6 py-3 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white font-black shadow-md">🔄 再挑戰一次</button>
+                    </div>
+                `;
+                return;
+            }
+
+            const item = quizBank[idx];
+            app.quizAnswered = false;
+
+            area.innerHTML = `
+                <h3 class="text-base sm:text-lg font-black text-slate-900 mb-4 leading-relaxed">${item.q}</h3>
+                <div class="space-y-2.5" id="quizOptList">
+                    ${item.options.map((opt, oIdx) => `
+                        <button onclick="submitQuiz(${oIdx}, this)" class="btn-press w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-slate-200 hover:border-cyan-400 hover:bg-cyan-50/50 font-bold text-sm sm:text-base text-slate-800 transition">
+                            ${opt}
+                        </button>
+                    `).join('')}
+                </div>
+                <div id="quizFeedback" class="hidden mt-5 rounded-2xl p-4 border-2 animate-fade-up"></div>
+            `;
+        }
+
+        function submitQuiz(oIdx, btnEl) {
+            if (app.quizAnswered) return;
+            app.quizAnswered = true;
+
+            const item = quizBank[app.quizIndex];
+            const isCorrect = oIdx === item.ans;
+            const buttons = document.querySelectorAll('#quizOptList button');
+
+            buttons.forEach((b, i) => {
+                b.disabled = true;
+                if (i === item.ans) {
+                    b.className = 'w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 font-black text-sm sm:text-base text-emerald-900';
+                } else if (i === oIdx && !isCorrect) {
+                    b.className = 'w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 font-black text-sm sm:text-base text-rose-900';
+                } else {
+                    b.className = 'w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-sm sm:text-base text-slate-400';
+                }
+            });
+
+            const fb = document.getElementById('quizFeedback');
+            if (isCorrect) {
+                app.quizScore += 20;
+                document.getElementById('globalScoreText').textContent = app.quizScore;
+                fb.className = 'mt-5 rounded-2xl p-4 border-2 border-emerald-400 bg-emerald-50 animate-pop';
+                fb.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <span class="font-black text-emerald-800 text-base">✅ 答對了！（+20 積分）</span>
+                        <button onclick="nextQuiz()" class="btn-press px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm">下一題 ➔</button>
+                    </div>
+                    <p class="text-sm font-medium text-emerald-900 leading-relaxed">${item.exp}</p>
+                `;
+            } else {
+                fb.className = 'mt-5 rounded-2xl p-4 border-2 border-amber-400 bg-amber-50 animate-fade-up';
+                fb.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <span class="font-black text-amber-900 text-base">❌ 再想一下！</span>
+                        <button onclick="nextQuiz()" class="btn-press px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-black text-sm">下一題 ➔</button>
+                    </div>
+                    <p class="text-sm font-medium text-amber-950 leading-relaxed">${item.exp}</p>
+                `;
+            }
+            fb.classList.remove('hidden');
+        }
+
+        function nextQuiz() {
+            app.quizIndex++;
+            renderQuiz();
+        }
+
+        function resetQuiz() {
+            app.quizIndex = 0;
+            app.quizScore = 0;
+            document.getElementById('globalScoreText').textContent = '0';
+            renderQuiz();
+            showToast('已重置急診室分數與題目！');
+        }
+
+        // --- 頁面初始化 ---
+        window.onload = function() {
+            selectCNS('cerebrum');
+            buildRulerTicks();
+            renderRulerTable();
+            renderQuiz();
+        };
+    </script>
+</body>
+</html>
